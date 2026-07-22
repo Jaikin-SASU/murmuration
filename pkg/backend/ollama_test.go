@@ -97,6 +97,20 @@ func TestOllamaAvailable(t *testing.T) {
 	}
 }
 
+func TestOllamaBearerToken(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer secret" {
+			t.Fatalf("Authorization = %q", got)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	if err := NewOllama(srv.URL).WithBearerToken("secret").Available(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFakeBackend(t *testing.T) {
 	f := NewFake([]string{"m1"}, "a", "b")
 	var out strings.Builder

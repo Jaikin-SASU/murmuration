@@ -7,10 +7,27 @@ Toutes les versions notables de Murmuration. Format inspiré de
 
 ### Ajouté
 - ADR-0009 : piste backend CPU-native `bitnet-cpp` pour modèles BitNet/1.58-bit.
+- CLI exécutable `murmur server|agent|version`, avec arrêt propre et validation
+  stricte de la configuration.
+- Proxy d'inférence agent→Ollama : annonce automatique de l'adresse LAN sans
+  exposer directement l'instance Ollama locale.
+- Failover sur trois nodes distincts maximum, avec retry SSE uniquement avant le
+  premier token et cooldown de 15 s par couple node/modèle.
+- Revue des projets voisins (exo, LocalAI, KubeAI, LiteLLM, llm-d, Petals,
+  llama.cpp) et backlog de concepts transposables.
+- Télémétrie Prometheus native sur `/metrics` : requêtes, succès/échecs, retries,
+  tokens, in-flight et durée cumulée par modèle.
+- Réservations atomiques au routage : la charge créée par le gateway alimente
+  immédiatement le score du scheduler et les métriques par node.
+
+### Sécurité
+- Le Bearer token protège aussi le plan de contrôle (heartbeats et inventaire)
+  et le proxy d'inférence entre le serveur et chaque agent.
 
 ### Modifié
 - Le routage serveur peut essayer plusieurs backends annoncés par les nodes via
   une factory injectée ; la factory par défaut reste limitée à Ollama.
+- Un échec temporaire du probe Ollama ne vide plus la liste des modèles connus.
 
 ## [v0.2.0] — 2026-06-25
 

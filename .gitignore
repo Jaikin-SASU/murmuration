@@ -1,7 +1,7 @@
 # Binaires
 /bin/
 /dist/
-murmur
+/murmur
 *.exe
 
 # Go

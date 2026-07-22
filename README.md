@@ -28,6 +28,9 @@ chez lui (7B–14B quantifié, plus sur les gros GPU) ; la gateway répartit les
 ✅ **Priorité utilisateur** : un poste dont l'utilisateur est actif sort du pool.
 ✅ **Gros GPU d'abord**, auto-scaling par profondeur de file.
 ✅ **Endpoint OpenAI-compatible** : vos clients existants marchent sans changement.
+✅ **Failover borné** : retry sur une autre réplique et cooldown du node fautif.
+✅ **Charge réelle** : chaque routage réserve immédiatement le node pour répartir
+les requêtes concurrentes entre les répliques.
 ✅ **Hétérogène** : NVIDIA (CUDA), Apple Silicon (Metal), CPU — via Ollama.
 ✅ **Prévu pour les modèles CPU-native** : backend `bitnet-cpp` réservé pour les
 modèles 1.58-bit/BitNet quand ils deviennent utiles en production.
@@ -38,6 +41,8 @@ ordinaire, ça plafonne à 0,85–6 tok/s (utilisable en batch nuit uniquement, 
 ❌ **Pas** de tensor parallel sur réseau ordinaire (réservé InfiniBand/NVLink).
 
 Le détail chiffré est dans [`docs/PROBLEMS-AND-CONSTRAINTS.md`](docs/PROBLEMS-AND-CONSTRAINTS.md).
+Le benchmark des projets voisins et les concepts retenus sont dans
+[`docs/OPEN-SOURCE-LANDSCAPE.md`](docs/OPEN-SOURCE-LANDSCAPE.md).
 
 ## Architecture
 
@@ -64,10 +69,21 @@ bin/murmur server --addr :8080 --token MON_TOKEN
 
 # 3. Sur chaque poste : lancer l'agent (Ollama doit tourner localement)
 bin/murmur agent --server http://serveur:8080 \
+  --token MON_TOKEN \
   --ollama http://127.0.0.1:11434 \
   --gpu-vendor nvidia --gpu-vram-mb 24000 \
   --presence free
 ```
+
+L'agent ouvre par défaut un proxy d'inférence minimal sur le port `11435`,
+joignable uniquement avec le token partagé. Il annonce automatiquement l'adresse
+LAN utilisée pour atteindre le serveur : Ollama peut donc rester lié à
+`127.0.0.1:11434`. Ouvrez le port TCP `11435` entre le control plane et les postes,
+ou utilisez `--listen` / `--advertise-url` si le réseau impose une adresse précise.
+
+Sans override manuel, GPU et VRAM sont auto-détectés. La présence démarre en mode
+sûr `active` ; passez explicitement `--presence idle` ou `--presence free` tant que
+les sondes de présence natives ne sont pas installées.
 
 Appeler l'endpoint comme l'API OpenAI :
 
@@ -80,6 +96,9 @@ curl http://serveur:8080/v1/chat/completions \
 
 `GET /v1/models` liste les modèles chargés sur le parc. `stream:true` est supporté (SSE).
 Voir aussi les [exemples Python et JavaScript avec les SDK OpenAI](docs/OPENAI-SDK-CLIENTS.md).
+`GET /metrics` expose les compteurs Prometheus du control plane (requêtes, erreurs,
+retries, tokens, latence cumulée, modèles, nodes et requêtes en vol) ; il utilise
+le même Bearer token que l'API.
 
 ## Trois leviers de 10x
 

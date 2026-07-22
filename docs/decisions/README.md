@@ -17,6 +17,8 @@
 | [0007](0007-ai-optimized-sharding-research-track.md) | Sharding optimisé par l'IA (Fable/Mythos) | Proposé (recherche) |
 | [0008](0008-http-json-transport-v1.md) | Transport HTTP/JSON pour la v1 (gRPC différé) | Accepté |
 | [0009](0009-cpu-native-1bit-bitnet-backend.md) | Backend CPU-native 1.58-bit (BitNet/bitnet.cpp) | Proposé |
+| [0010](0010-bounded-failover-and-cooldown.md) | Failover borné et cooldown node/modèle | Accepté |
+| [0011](0011-atomic-routing-leases.md) | Réservations atomiques de routage | Accepté |
 
 ## Modèle d'ADR
 

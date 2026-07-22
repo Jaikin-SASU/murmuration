@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Jaikin-SASU/murmuration/pkg/capability"
@@ -18,9 +19,11 @@ import (
 // Agent publie l'état d'un node.
 type Agent struct {
 	ServerURL string
-	Base      capability.Node // ID, Hostname, Caps de base
-	Detector  PresenceDetector
-	Interval  time.Duration
+	// Token protège le plan de contrôle agent→serveur lorsqu'il est configuré.
+	Token    string
+	Base     capability.Node // ID, Hostname, Caps de base
+	Detector PresenceDetector
+	Interval time.Duration
 
 	// LoadedModels, si fourni, rafraîchit la liste des modèles chargés à chaque
 	// heartbeat (typiquement via le backend local).
@@ -32,6 +35,12 @@ type Agent struct {
 
 	client *http.Client
 	now    func() time.Time
+
+	cacheMu      sync.Mutex
+	cachedModels []string
+	modelsCached bool
+	cachedGPUs   []capability.GPUInfo
+	gpusCached   bool
 }
 
 // New crée un agent avec des valeurs par défaut raisonnables.
@@ -56,10 +65,30 @@ func (a *Agent) snapshot(ctx context.Context) capability.Node {
 		n.Presence = a.Detector.Detect()
 	}
 	if a.LoadedModels != nil {
-		n.Caps.LoadedModels = a.LoadedModels(ctx)
+		models := a.LoadedModels(ctx)
+		a.cacheMu.Lock()
+		if models != nil {
+			a.cachedModels = append([]string(nil), models...)
+			a.modelsCached = true
+		} else if a.modelsCached {
+			models = append([]string(nil), a.cachedModels...)
+		}
+		a.cacheMu.Unlock()
+		if models != nil {
+			n.Caps.LoadedModels = models
+		}
 	}
 	if a.GPUProbe != nil {
-		if gpus := a.GPUProbe(ctx); gpus != nil {
+		gpus := a.GPUProbe(ctx)
+		a.cacheMu.Lock()
+		if gpus != nil {
+			a.cachedGPUs = append([]capability.GPUInfo(nil), gpus...)
+			a.gpusCached = true
+		} else if a.gpusCached {
+			gpus = append([]capability.GPUInfo(nil), a.cachedGPUs...)
+		}
+		a.cacheMu.Unlock()
+		if gpus != nil {
 			n.Caps.GPUs = gpus
 		}
 	}
@@ -78,6 +107,9 @@ func (a *Agent) heartbeat(ctx context.Context) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if a.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+a.Token)
+	}
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return err

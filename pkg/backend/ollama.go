@@ -13,8 +13,9 @@ import (
 // Ollama pilote un serveur Ollama local (API REST, NDJSON en streaming).
 // C'est le backend du pool de répliques (ADR-0003).
 type Ollama struct {
-	BaseURL string
-	client  *http.Client
+	BaseURL     string
+	client      *http.Client
+	bearerToken string
 }
 
 // NewOllama crée un backend Ollama pointant sur baseURL (ex. http://host:11434).
@@ -31,6 +32,20 @@ func (o *Ollama) WithHTTPClient(c *http.Client) *Ollama {
 	return o
 }
 
+// WithBearerToken ajoute une authentification aux appels vers un proxy Ollama
+// Murmuration. Ollama local n'en a normalement pas besoin, mais les agents
+// distants ne doivent pas exposer l'inférence sans protection sur le LAN.
+func (o *Ollama) WithBearerToken(token string) *Ollama {
+	o.bearerToken = token
+	return o
+}
+
+func (o *Ollama) authorize(req *http.Request) {
+	if o.bearerToken != "" {
+		req.Header.Set("Authorization", "Bearer "+o.bearerToken)
+	}
+}
+
 func (o *Ollama) Name() string { return "ollama" }
 
 // Available vérifie que le serveur répond.
@@ -39,6 +54,7 @@ func (o *Ollama) Available(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	o.authorize(req)
 	resp, err := o.client.Do(req)
 	if err != nil {
 		return err
@@ -56,6 +72,7 @@ func (o *Ollama) ListModels(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	o.authorize(req)
 	resp, err := o.client.Do(req)
 	if err != nil {
 		return nil, err
@@ -117,6 +134,7 @@ func (o *Ollama) Generate(ctx context.Context, req GenerateRequest, onChunk func
 		return Usage{}, err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	o.authorize(httpReq)
 
 	resp, err := o.client.Do(httpReq)
 	if err != nil {
