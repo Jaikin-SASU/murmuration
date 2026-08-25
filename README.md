@@ -129,6 +129,13 @@ backend Ollama et l'agent cross-plateforme. Détail dans le [CHANGELOG](CHANGELO
 Prochaines étapes (v0.3) : connecteur Active Directory, mode nuit pipeline. Voir la
 [feuille de route](docs/decisions/README.md) et les [issues](https://github.com/Jaikin-SASU/murmuration/issues).
 
+## À propos
+
+[<img src="https://raw.githubusercontent.com/Jaikin-SASU/.github/master/assets/banner.png" width="760" alt="JAIKIN — ESN &amp; agence Intelligence Artificielle" />](https://jaikin.eu/?utm_source=github&utm_medium=readme&utm_campaign=oss)
+
+Développé par [JAIKIN](https://jaikin.eu/?utm_source=github&utm_medium=readme&utm_campaign=oss), ESN et agence IA près de Strasbourg — intelligence artificielle, data, développement
+sur mesure et intégration Odoo pour PME et ETI.
+
 ## Contribuer
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md). Les PR sont bienvenues.
