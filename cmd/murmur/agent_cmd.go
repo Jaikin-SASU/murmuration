@@ -27,6 +27,7 @@ type agentConfig struct {
 	token         string
 	nodeID        string
 	hostname      string
+	autoPresence  bool
 	presence      capability.PresenceState
 	interval      time.Duration
 	gpuVendor     capability.GPUVendor
@@ -52,7 +53,7 @@ func parseAgentConfig(args []string, stderr io.Writer) (agentConfig, error) {
 	fs.StringVar(&cfg.token, "token", "", "Bearer token partagé avec le serveur")
 	fs.StringVar(&cfg.nodeID, "node-id", "", "identifiant stable du node (défaut: hostname)")
 	fs.StringVar(&cfg.hostname, "hostname", hostname, "nom du poste publié")
-	fs.StringVar(&presenceRaw, "presence", string(capability.PresenceActive), "présence: active, idle ou free")
+	fs.StringVar(&presenceRaw, "presence", string(capability.PresenceActive), "présence: active, idle, free ou auto")
 	fs.DurationVar(&cfg.interval, "interval", 3*time.Second, "intervalle entre heartbeats")
 	fs.StringVar(&gpuVendorRaw, "gpu-vendor", "", "override GPU: nvidia, amd ou apple")
 	fs.Int64Var(&cfg.gpuVRAMMB, "gpu-vram-mb", 0, "override VRAM GPU totale en Mio")
@@ -95,10 +96,16 @@ func parseAgentConfig(args []string, stderr io.Writer) (agentConfig, error) {
 	}
 
 	switch capability.PresenceState(presenceRaw) {
+	case "auto":
+		if runtime.GOOS != "darwin" && runtime.GOOS != "windows" {
+			return agentConfig{}, errors.New("--presence auto exige macOS ou Windows")
+		}
+		cfg.autoPresence = true
+		cfg.presence = capability.PresenceActive
 	case capability.PresenceActive, capability.PresenceIdle, capability.PresenceFree:
 		cfg.presence = capability.PresenceState(presenceRaw)
 	default:
-		return agentConfig{}, fmt.Errorf("--presence invalide %q (attendu: active, idle ou free)", presenceRaw)
+		return agentConfig{}, fmt.Errorf("--presence invalide %q (attendu: active, idle, free ou auto)", presenceRaw)
 	}
 
 	cfg.manualGPU = gpuVendorRaw != "" || cfg.gpuVRAMMB != 0 || cfg.gpuFreeVRAMMB != 0
@@ -179,6 +186,9 @@ func runAgent(ctx context.Context, cfg agentConfig, stdout io.Writer) error {
 	a.Token = cfg.token
 	a.Interval = cfg.interval
 	a.Detector = agent.StaticDetector{State: cfg.presence}
+	if cfg.autoPresence {
+		a.Detector = agent.IdleBased{ActiveThreshold: 5 * time.Minute, IdleInput: agent.InputIdle}
+	}
 	a.LoadedModels = func(parent context.Context) []string {
 		probeCtx, cancel := context.WithTimeout(parent, 3*time.Second)
 		defer cancel()

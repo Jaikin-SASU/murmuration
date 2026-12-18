@@ -1,0 +1,49 @@
+name: Inference smoke test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'bench/inference.py'
+permissions:
+  contents: read
+jobs:
+  infer:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      ollama:
+        image: ollama/ollama:0.40.23
+        ports:
+          - 127.0.0.1:11434:11434
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: false
+      - name: Fetch the test model
+        run: |
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:11434/api/version
+          curl -fsS -d '{"model":"smollm2:135m","stream":false}' http://127.0.0.1:11434/api/pull
+          curl -fsS http://127.0.0.1:11434/api/tags | jq '.models[] | {name, digest}'
+      - name: Run a single-node benchmark
+        run: |
+          set -eu
+          go build -o /tmp/murmur ./cmd/murmur
+          /tmp/murmur server --addr 127.0.0.1:18080 &
+          server=$!
+          /tmp/murmur agent --node-id ci --hostname ci --presence free --server http://127.0.0.1:18080 --listen 127.0.0.1:11435 --advertise-url http://127.0.0.1:11435 &
+          agent=$!
+          trap 'kill "$agent" "$server" || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:18080/internal/v1/nodes | jq -e 'length > 0' >/dev/null; then break; fi
+            sleep 1
+          done
+          lscpu | grep 'Model name'
+          python3 bench/inference.py --url http://127.0.0.1:18080 | tee results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: single-node-linux
+          path: results.json
+          retention-days: 7

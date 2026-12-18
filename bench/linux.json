@@ -1,0 +1,41 @@
+{
+  "client": "Linux x86_64",
+  "model": "smollm2:135m",
+  "concurrency": 1,
+  "warmup": {
+    "latency_ms": 1238.957,
+    "output_tokens": 64
+  },
+  "runs": [
+    {
+      "latency_ms": 616.98,
+      "output_tokens": 60
+    },
+    {
+      "latency_ms": 655.667,
+      "output_tokens": 64
+    },
+    {
+      "latency_ms": 475.581,
+      "output_tokens": 46
+    },
+    {
+      "latency_ms": 672.701,
+      "output_tokens": 64
+    },
+    {
+      "latency_ms": 666.015,
+      "output_tokens": 64
+    },
+    {
+      "latency_ms": 544.517,
+      "output_tokens": 52
+    },
+    {
+      "latency_ms": 559.983,
+      "output_tokens": 52
+    }
+  ],
+  "median_ms": 616.98,
+  "output_tokens_per_second": 95.91
+}
