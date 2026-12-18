@@ -1,0 +1,41 @@
+{
+  "client": "Darwin arm64",
+  "model": "smollm2:135m",
+  "concurrency": 1,
+  "warmup": {
+    "latency_ms": 1387.188,
+    "output_tokens": 64
+  },
+  "runs": [
+    {
+      "latency_ms": 108.021,
+      "output_tokens": 39
+    },
+    {
+      "latency_ms": 151.001,
+      "output_tokens": 53
+    },
+    {
+      "latency_ms": 92.412,
+      "output_tokens": 32
+    },
+    {
+      "latency_ms": 88.479,
+      "output_tokens": 32
+    },
+    {
+      "latency_ms": 137.195,
+      "output_tokens": 53
+    },
+    {
+      "latency_ms": 161.27,
+      "output_tokens": 64
+    },
+    {
+      "latency_ms": 130.993,
+      "output_tokens": 52
+    }
+  ],
+  "median_ms": 130.993,
+  "output_tokens_per_second": 373.83
+}

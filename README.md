@@ -1,5 +1,13 @@
 # Murmuration
 
+Route inference requests across available office computers. [Run the local demo and benchmark](bench/README.md).
+
+![Live dashboard after eight requests to an Apple Silicon workstation](docs/dashboard.png)
+
+Open `/dashboard` on your control plane. The page reads the existing node and metrics endpoints every three seconds. Enter the bearer token in the page when required. Use loopback or a trusted HTTPS endpoint. The token stays in page memory until disconnect.
+
+Sur macOS ou Windows, `--presence auto` observe la durée d’inactivité de la session interactive. Une saisie récente empêche de nouvelles affectations au prochain heartbeat. Les requêtes déjà lancées continuent.
+
 > *La nuée d'étourneaux : des dizaines de machines de bureau faibles qui se meuvent comme un seul organisme.*
 
 **Murmuration** transforme un parc de machines de bureau hétérogènes (Windows + macOS),

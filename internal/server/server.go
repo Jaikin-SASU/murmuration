@@ -262,6 +262,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/v1/", s.withAuth(s.gw.Handler()))
 	mux.Handle("/metrics", s.withAuth(s.gw.Metrics().Handler()))
 	mux.Handle("/healthz", s.gw.Handler())
+	mux.HandleFunc("GET /dashboard", serveDashboard)
 
 	// Plan de contrôle : les agents publient leur télémétrie. La même interface
 	// d'auth protège les deux plans ; une future identité AD pourra les distinguer.
